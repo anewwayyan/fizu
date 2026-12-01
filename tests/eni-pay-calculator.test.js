@@ -46,7 +46,7 @@ test("ordinary days and Finnish holiday eves are not assumed to be statutory hol
 });
 test("Finnish holiday calendar drives the public-holiday evening premium",()=>{
  const date=new Date(2026,3,3);
- const r=calculate([{datum:date,start:new Date(2026,3,3,16,30),end:new Date(2026,3,3,20,30),unnepnap:require("../eni-pay-calculator").isFinnishHoliday(date)}],start,end);
+ const r=calculate([{datum:date,start:new Date(2026,3,3,16,30),end:new Date(2026,3,3,20,30),unnepnap:require("../eni-pay-calculator").isFinnishHoliday(date)}],new Date(2026,3,1),new Date(2026,3,30));
  close(r.kiemeltNapiOrak,4);close(r.unnepnapiEstiOrak,2.5);
  close(r.brutto,4*(RATES.hourly+RATES.sundayExtra)+2.5*RATES.holidayEvening);
 });
