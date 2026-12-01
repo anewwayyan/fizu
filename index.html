@@ -1445,6 +1445,10 @@
         }
     }
 
+
+	.language-switcher{display:flex;align-items:center;justify-content:center;gap:.55em;margin:1.2em auto .2em;padding:.65em 1em;color:var(--muted);font-size:.88em}
+	.language-switcher label{font-weight:600}
+	.language-switcher select{background:var(--card-bg);color:var(--text);border:1px solid var(--muted);border-radius:8px;padding:.45em .7em;font:inherit}
 </style>
 </head>
 
@@ -1653,12 +1657,57 @@
     </details>
     </section>
 
+
+    <div class="language-switcher" id="language-switcher">
+        <label for="language-select">Nyelv / Language</label>
+        <select id="language-select" aria-label="Nyelv / Language">
+            <option value="hu">Magyar (HU)</option>
+            <option value="en">English (EN)</option>
+        </select>
+    </div>
+
     <div class="app-verzio">Ver. 3.0</div>
 
 </div>
 
 <script src="https://alcdn.msauth.net/browser/2.35.0/js/msal-browser.min.js"></script>
 <script src="/eni-pay-calculator.js"></script>
+
+
+<script>
+/* Beo + fizu – explicit HU/EN interface translations. This layer changes UI text only. */
+(function(){
+ const translations={
+  "Beo + fizu":"Beo + fizu","Műszaknaptár":"Shift calendar","Jelmagyarázat":"Legend","Korábbi fizetések":"Previous payslips","Belépve":"Signed in","Saját adatok":"My data","Kijelentkezés":"Sign out","Bejelentkezés":"Sign in","Műszakok és fizetés":"Shifts and pay","Kilépés":"Sign out","Megtekintett profil:":"Viewing profile:","💰 Fizetés":"💰 Pay","Aktuális havi becslés":"Estimated for this month","💶 Eni fizetése":"💶 Eni's pay","20-tól 20-ig · fizetés 30-án":"20th to 20th · payday on the 30th","Becsült bruttó":"Estimated gross","Becsült nettó":"Estimated net","Becslés a megadott bérlap szerinti órabérrel és levonási százalékokkal. Az étkezési levonás nincs beleszámítva.":"Estimate based on the hourly rate and deduction percentages from the provided payslip. Meal deductions are not included.","Kattints egy napra a részletekért":"Select a day to see details","Műszakadatok betöltése…":"Loading shift data…","Visszaszámlálás betöltése…":"Loading countdown…","Utolsó nap: 2026. december 3.":"Last day: 3 December 2026","Nappalos műszak":"Day shift","Éjszakás műszak":"Night shift","Szabadnap":"Day off","Fizetett szabadság":"Paid leave","Többlet szabadság":"Additional leave","Túlóra":"Overtime","Naptárbejegyzés":"Calendar entry","Mai nap":"Today","Még nincs elmentett hónap.":"No saved months yet.","🧪 Ideiglenes bér-részletező":"🧪 Temporary pay breakdown","Műszak módosítása":"Edit shift","🌞 Nappalos":"🌞 Day shift","🌙 Éjszakás":"🌙 Night shift","😴 Szabadnap":"😴 Day off","🅂 Szabadság":"🅂 Paid leave","TSZ Többlet szabadság":"TSZ Additional leave","🌞⚡ Nappalos túlóra (150%)":"🌞⚡ Day shift overtime (150%)","🌙⚡ Éjszakás túlóra (150%)":"🌙⚡ Night shift overtime (150%)","🌞⚡ P-Nappalos túlóra (200%)":"🌞⚡ Public holiday day overtime (200%)","🌙⚡ P-Éjszakás túlóra (200%)":"🌙⚡ Public holiday night overtime (200%)","↩ Alapbeosztás visszaállítása":"↩ Restore default schedule","↩ Műszak törlése":"↩ Delete shift","🌅 Nyitás":"🌅 Opening shift","🌇 Zárás":"🌇 Closing shift","Műszak":"Shift","Helyszín":"Location","Itis":"Itis","Tripla":"Tripla","Válassz műszakot és helyszínt.":"Select a shift and a location.","Beosztás mentése":"Save schedule","Helyszín · Nyitás":"Location · Opening","Helyszín · Zárás":"Location · Closing","😴 Pihenő":"😴 Day off","🅂 Szabadság":"🅂 Paid leave","😖🎭🦺 Szombat (10:00–18:00)":"😖🎭🦺 Saturday (10:00–18:00)","A naptár megtekinthető, szerkeszteni bejelentkezés után lehet.":"The calendar is viewable; sign in to edit it.","Mégsem":"Cancel","Cím":"Title","Időpont (nem kötelező)":"Time (optional)","Megjegyzés (nem kötelező)":"Note (optional)","Mentés":"Save","Bejegyzés törlése":"Delete entry","pl. Orvosi vizsgálat":"e.g. Medical appointment","pl. Üzemorvos, vigyem a leleteket":"e.g. Occupational health appointment, bring test results",
+  "Váltás világos módra":"Switch to light mode","Váltás sötét módra":"Switch to dark mode","Az összeg megjelenítéséhez jelentkezz be":"Sign in to reveal the amount","Összeg megjelenítése":"Show amount","Összeg elrejtése":"Hide amount"," műszak van hátra":" shifts remaining","Ma van az utolsó napod.":"Today is your last day.","Az utolsó napod már elérkezett.":"Your last day has arrived.","📅 Még nincs beosztás":"📅 No shift scheduled","🅂 Ma szabadságon vagy":"🅂 You are on leave today","TSZ Többlet szabadság – ma nem dolgozol":"TSZ Additional leave – no work today","🌅 Nyitás – az időpont még nincs megadva":"🌅 Opening shift – time not set yet","⏸️ Most nincs műszak":"⏸️ No shift at the moment"," – még nem kezdődött el":" – has not started yet"," – a mai műszak már véget ért":" – today's shift has ended","Nyitás (08:00–16:00)":"Opening (08:00–16:00)","Zárás (11:00–19:00)":"Closing (11:00–19:00)","Szombati műszak (10:00–18:00)":"Saturday shift (10:00–18:00)","Hétköznap: 7:30–13:30":"Weekday: 7:30–13:30","Hétköznap: 10:30–15:30":"Weekday: 10:30–15:30","Hétköznap: 15:30–20:30":"Weekday: 15:30–20:30","Hétköznap: 16:30–20:30":"Weekday: 16:30–20:30","Hétvége: 8:00–15:00":"Weekend: 8:00–15:00","Hétvége: 9:00–13:00":"Weekend: 9:00–13:00","Hétvége: 10:00–15:00":"Weekend: 10:00–15:00","Hétvége: 11:00–16:00":"Weekend: 11:00–16:00","Hétvége: 13:00–20:30":"Weekend: 13:00–20:30","Hétvége: 15:00–20:30":"Weekend: 15:00–20:30","A bérszámítás jelenleg nincs bekapcsolva.":"Pay calculation is currently disabled.","Előző hónap":"Previous month","Ugrás a mai hónapra":"Go to current month","Következő hónap":"Next month","Van naptárbejegyzés":"Calendar entry exists","Kattints a nap beállításaihoz":"Click to edit the day","Nincs bejelentkezett Microsoft-fiók.":"No Microsoft account is signed in.","A műszakok szerkesztéséhez be kell jelentkezned.":"Sign in to edit shifts.","A naptár szerkesztéséhez be kell jelentkezned.":"Sign in to edit the calendar.","Adj meg egy címet a bejegyzéshez.":"Enter a title for the entry.","A saját adataid megtekintéséhez jelentkezz be.":"Sign in to view your own data.","A megnyitáshoz jelentkezz be.":"Sign in to open this section.","📊 Korábbi fizetések":"📊 Previous payslips"
+ };
+ let language=localStorage.getItem("beo-fizu-language")==="en"?"en":"hu";
+ const original=new WeakMap();
+ function translateNode(node){
+  if(node.nodeType!==Node.TEXT_NODE)return;
+  if(!original.has(node))original.set(node,node.nodeValue);
+  const source=original.get(node); const trimmed=source.trim();
+  if(!trimmed)return;
+  const translated=translations[trimmed];
+  if(translated){const lead=source.match(/^\\s*/)[0],tail=source.match(/\\s*$/)[0];node.nodeValue=language==="en"?lead+translated+tail:source;}
+ }
+ function applyLanguage(){
+  document.documentElement.lang=language;
+  const select=document.getElementById("language-select");if(select)select.value=language;
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  let node;while((node=walker.nextNode()))translateNode(node);
+  document.querySelectorAll("[placeholder]").forEach(el=>{if(!el.dataset.huPlaceholder)el.dataset.huPlaceholder=el.placeholder;const v=el.dataset.huPlaceholder;el.placeholder=language==="en"?(translations[v]||v):v;});
+  document.querySelectorAll("[aria-label]").forEach(el=>{if(!el.dataset.huAria)el.dataset.huAria=el.getAttribute("aria-label");const v=el.dataset.huAria;el.setAttribute("aria-label",language==="en"?(translations[v]||v):v);});
+  document.querySelectorAll("[title]").forEach(el=>{if(!el.dataset.huTitle)el.dataset.huTitle=el.title;const v=el.dataset.huTitle;el.title=language==="en"?(translations[v]||v):v;});
+ }
+ function setLanguage(next){language=next==="en"?"en":"hu";localStorage.setItem("beo-fizu-language",language);applyLanguage();}
+ document.addEventListener("change",e=>{if(e.target&&e.target.id==="language-select")setLanguage(e.target.value);});
+ document.addEventListener("DOMContentLoaded",applyLanguage);
+ const observer=new MutationObserver(records=>{for(const r of records){if(r.type==="childList"){r.addedNodes.forEach(n=>{if(n.nodeType===Node.TEXT_NODE)translateNode(n);else if(n.nodeType===Node.ELEMENT_NODE){const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode()))translateNode(t);}});}else if(r.type==="characterData")translateNode(r.target);}});
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>observer.observe(document.body,{childList:true,subtree:true,characterData:true}),{once:true});else observer.observe(document.body,{childList:true,subtree:true,characterData:true});
+ window.beoSetLanguage=setLanguage;window.beoGetLanguage=()=>language;
+})();
+</script>
 
 <script>
 
