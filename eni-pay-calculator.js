@@ -1,0 +1,26 @@
+(function (root) {
+"use strict";
+const RATES = Object.freeze({ hourly:12.73, sundayExtra:12.73, evening:1.30, pension:0.073, unemployment:0.0089, tax:0.055 });
+function payrollPeriod(now) {
+ const start = now.getDate() >= 20 ? new Date(now.getFullYear(),now.getMonth(),20) : new Date(now.getFullYear(),now.getMonth()-1,20);
+ return {start,end:new Date(start.getFullYear(),start.getMonth()+1,19)};
+}
+function calculate(shifts,periodStart,periodEnd) {
+ let hours=0,sundayHours=0,eveningHours=0;
+ for(const shift of shifts) {
+  const day=shift.datum instanceof Date?shift.datum:new Date(shift.datum);
+  const start=new Date(shift.start),end=new Date(shift.end);
+  if(day<periodStart||day>periodEnd||!(end>start)) continue;
+  const duration=(end-start)/3600000;
+  hours+=duration;
+  if(day.getDay()===0) sundayHours+=duration;
+  const eveningStart=new Date(day.getFullYear(),day.getMonth(),day.getDate(),18);
+  const eveningEnd=new Date(day.getFullYear(),day.getMonth(),day.getDate()+1,0);
+  eveningHours+=Math.max(0,Math.min(end,eveningEnd)-Math.max(start,eveningStart))/3600000;
+ }
+ const gross=hours*RATES.hourly+sundayHours*RATES.sundayExtra+eveningHours*RATES.evening;
+ const net=gross*(1-RATES.pension-RATES.unemployment-RATES.tax);
+ return {kezdet:periodStart,veg:periodEnd,orak:hours,vasarnapiOrak:sundayHours,estiOrak:eveningHours,brutto:gross,netto:net};
+}
+root.EniPayCalculator=Object.freeze({RATES,payrollPeriod,calculate});
+})(typeof window!=="undefined"?window:globalThis);
