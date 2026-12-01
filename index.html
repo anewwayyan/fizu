@@ -2667,11 +2667,12 @@
 		const kezdet = most.getDate() >= 20
 			? new Date(most.getFullYear(), most.getMonth(), 20)
 			: new Date(most.getFullYear(), most.getMonth() - 1, 20);
-		const veg = new Date(kezdet.getFullYear(), kezdet.getMonth() + 1, 20);
+		const veg = new Date(kezdet.getFullYear(), kezdet.getMonth() + 1, 19);
+		const vegKizaro = new Date(kezdet.getFullYear(), kezdet.getMonth() + 1, 20);
 		let orak = 0;
 		let vasarnapiOrak = 0;
 		let estiOrak = 0;
-		for (let d = new Date(kezdet); d <= veg; d.setDate(d.getDate() + 1)) {
+		for (let d = new Date(kezdet); d < vegKizaro; d.setDate(d.getDate() + 1)) {
 			const tipus = muszakTipus(d);
 			const intervallum = muszakIdointervallum(d);
 			if (!intervallum || !/^eni_/.test(tipus)) continue;
