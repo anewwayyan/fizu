@@ -24,3 +24,29 @@ test("empty schedule returns zero",()=>{const r=calculate([],start,end);close(r.
 test("public holiday gets the same extra base hourly rate",()=>{const r=calculate([{...shift("2026-10-21","08:00","16:00"),unnepnap:true}],start,end);close(r.orak,8);close(r.unnepnapiOrak,8);close(r.kiemeltNapiOrak,8);close(r.brutto,8*(RATES.hourly+RATES.sundayExtra));});
 test("Sunday public holiday premium is not counted twice",()=>{const r=calculate([{...shift("2026-10-25","08:00","16:00"),unnepnap:true}],start,end);close(r.vasarnapiOrak,8);close(r.unnepnapiOrak,8);close(r.kiemeltNapiOrak,8);close(r.brutto,8*(RATES.hourly+RATES.sundayExtra));});
 test("weekday public holiday and evening premium stack",()=>{const r=calculate([{...shift("2026-10-21","16:30","20:30"),unnepnap:true}],start,end);close(r.kiemeltNapiOrak,4);close(r.unnepnapiEstiOrak,2.5);close(r.estiOrak,0);close(r.brutto,4*(RATES.hourly+RATES.sundayExtra)+2.5*RATES.holidayEvening);});
+
+
+test("Finnish fixed public holidays are detected",()=>{
+ for(const date of ["2026-01-01","2026-01-06","2026-05-01","2026-12-06","2026-12-25","2026-12-26"]) {
+  const [y,m,d]=date.split("-").map(Number);
+  assert.equal(require("../eni-pay-calculator").isFinnishHoliday(new Date(y,m-1,d)),true,date);
+ }
+});
+test("Finnish movable holidays are detected for 2026",()=>{
+ for(const date of ["2026-04-03","2026-04-05","2026-04-06","2026-05-14","2026-05-24","2026-06-20","2026-10-31"]) {
+  const [y,m,d]=date.split("-").map(Number);
+  assert.equal(require("../eni-pay-calculator").isFinnishHoliday(new Date(y,m-1,d)),true,date);
+ }
+});
+test("ordinary days and Finnish holiday eves are not assumed to be statutory holidays",()=>{
+ for(const date of ["2026-02-14","2026-06-19","2026-12-24"]) {
+  const [y,m,d]=date.split("-").map(Number);
+  assert.equal(require("../eni-pay-calculator").isFinnishHoliday(new Date(y,m-1,d)),false,date);
+ }
+});
+test("Finnish holiday calendar drives the public-holiday evening premium",()=>{
+ const date=new Date(2026,3,3);
+ const r=calculate([{datum:date,start:new Date(2026,3,3,16,30),end:new Date(2026,3,3,20,30),unnepnap:require("../eni-pay-calculator").isFinnishHoliday(date)}],start,end);
+ close(r.kiemeltNapiOrak,4);close(r.unnepnapiEstiOrak,2.5);
+ close(r.brutto,4*(RATES.hourly+RATES.sundayExtra)+2.5*RATES.holidayEvening);
+});
