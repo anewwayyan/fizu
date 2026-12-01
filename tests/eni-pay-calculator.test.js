@@ -20,3 +20,7 @@ test("evening premium only overlaps 18:00-midnight",()=>{const r=calculate([shif
 test("Sunday and evening premiums stack",()=>{const r=calculate([shift("2026-10-25","16:30","20:30")],start,end);close(r.orak,4);close(r.vasarnapiOrak,4);close(r.estiOrak,2.5);close(r.brutto,4*RATES.hourly+4*RATES.sundayExtra+2.5*RATES.evening);});
 test("period start and end included, adjacent dates excluded",()=>{const r=calculate([shift("2026-10-19","08:00","16:00"),shift("2026-10-20","08:00","16:00"),shift("2026-11-19","08:00","16:00"),shift("2026-11-20","08:00","16:00")],start,end);close(r.orak,16);});
 test("empty schedule returns zero",()=>{const r=calculate([],start,end);close(r.orak,0);close(r.brutto,0);close(r.netto,0);});
+
+test("public holiday gets the same extra base hourly rate",()=>{const r=calculate([{...shift("2026-10-21","08:00","16:00"),unnepnap:true}],start,end);close(r.orak,8);close(r.unnepnapiOrak,8);close(r.kiemeltNapiOrak,8);close(r.brutto,8*(RATES.hourly+RATES.sundayExtra));});
+test("Sunday public holiday premium is not counted twice",()=>{const r=calculate([{...shift("2026-10-25","08:00","16:00"),unnepnap:true}],start,end);close(r.vasarnapiOrak,8);close(r.unnepnapiOrak,8);close(r.kiemeltNapiOrak,8);close(r.brutto,8*(RATES.hourly+RATES.sundayExtra));});
+test("weekday public holiday and evening premium stack",()=>{const r=calculate([{...shift("2026-10-21","16:30","20:30"),unnepnap:true}],start,end);close(r.kiemeltNapiOrak,4);close(r.estiOrak,2.5);close(r.brutto,4*(RATES.hourly+RATES.sundayExtra)+2.5*RATES.evening);});
