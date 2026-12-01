@@ -3395,11 +3395,12 @@
 		const displayName = profilMegjelenitese(currentProfile);
 		const viewedName = profilMegjelenitese(selectedProfile || currentProfile);
 		const ownProfileSelected = bejelentkezve && selectedProfile === currentProfile;
-		const payEnabled = selectedProfile === "tamas" || selectedProfile === "eni";
+		const payEnabled = selectedProfile === "tamas";
+		const payPanelEnabled = selectedProfile === "tamas" || selectedProfile === "eni";
 		const payPanel = document.getElementById("desktop-pay");
 		const payHistory = document.querySelector(".dashboard-history");
 		const payDebug = document.getElementById("ber-debug");
-		if (payPanel) payPanel.style.display = ownProfileSelected && payEnabled ? "" : "none";
+		if (payPanel) payPanel.style.display = ownProfileSelected && payPanelEnabled ? "" : "none";
 		const tamasPayContent = document.getElementById("tamas-pay-content");
 		const eniPayContent = document.getElementById("eni-pay-content");
 		if (tamasPayContent) tamasPayContent.style.display = selectedProfile === "tamas" && ownProfileSelected ? "" : "none";
