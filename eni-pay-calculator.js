@@ -22,5 +22,7 @@ function calculate(shifts,periodStart,periodEnd) {
  const net=gross*(1-RATES.pension-RATES.unemployment-RATES.tax);
  return {kezdet:periodStart,veg:periodEnd,orak:hours,vasarnapiOrak:sundayHours,estiOrak:eveningHours,brutto:gross,netto:net};
 }
-root.EniPayCalculator=Object.freeze({RATES,payrollPeriod,calculate});
+const api=Object.freeze({RATES,payrollPeriod,calculate});
+root.EniPayCalculator=api;
+if(typeof module!=="undefined"&&module.exports) module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);
