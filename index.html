@@ -2670,7 +2670,12 @@
 			const tipus = muszakTipus(d);
 			const intervallum = muszakIdointervallum(d);
 			if (!intervallum || !/^eni_/.test(tipus)) continue;
-			muszakok.push({ datum: new Date(d), start: intervallum[0], end: intervallum[1] });
+			muszakok.push({
+				datum: new Date(d),
+				start: intervallum[0],
+				end: intervallum[1],
+				unnepnap: window.EniPayCalculator.isFinnishHoliday(d)
+			});
 		}
 		return window.EniPayCalculator.calculate(muszakok, period.start, period.end);
 	}
