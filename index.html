@@ -1658,6 +1658,7 @@
 </div>
 
 <script src="https://alcdn.msauth.net/browser/2.35.0/js/msal-browser.min.js"></script>
+<script src="/eni-pay-calculator.js"></script>
 
 <script>
 
@@ -2663,30 +2664,15 @@
 	   ========================= */
 
 	function eniFizuOsszesites() {
-		const most = new Date();
-		const kezdet = most.getDate() >= 20
-			? new Date(most.getFullYear(), most.getMonth(), 20)
-			: new Date(most.getFullYear(), most.getMonth() - 1, 20);
-		const veg = new Date(kezdet.getFullYear(), kezdet.getMonth() + 1, 19);
-		const vegKizaro = new Date(kezdet.getFullYear(), kezdet.getMonth() + 1, 20);
-		let orak = 0;
-		let vasarnapiOrak = 0;
-		let estiOrak = 0;
-		for (let d = new Date(kezdet); d < vegKizaro; d.setDate(d.getDate() + 1)) {
+		const period = window.EniPayCalculator.payrollPeriod(new Date());
+		const muszakok = [];
+		for (let d = new Date(period.start); d <= period.end; d.setDate(d.getDate() + 1)) {
 			const tipus = muszakTipus(d);
 			const intervallum = muszakIdointervallum(d);
 			if (!intervallum || !/^eni_/.test(tipus)) continue;
-			const [start, end] = intervallum;
-			const hours = (end - start) / 3600000;
-			orak += hours;
-			if (d.getDay() === 0) vasarnapiOrak += hours;
-			const eveningStart = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 18, 0, 0);
-			const eveningEnd = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0);
-			estiOrak += Math.max(0, Math.min(end, eveningEnd) - Math.max(start, eveningStart)) / 3600000;
+			muszakok.push({ datum: new Date(d), start: intervallum[0], end: intervallum[1] });
 		}
-		const brutto = orak * 12.73 + vasarnapiOrak * 12.73 + estiOrak * 1.30;
-		const netto = brutto * (1 - 0.073 - 0.0089 - 0.055);
-		return { kezdet, veg, orak, vasarnapiOrak, estiOrak, brutto, netto };
+		return window.EniPayCalculator.calculate(muszakok, period.start, period.end);
 	}
 
 	function frissitEniFizu() {
