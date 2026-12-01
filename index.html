@@ -111,6 +111,10 @@
 		margin-top: 1em;
 	}
 
+    .eni-pay-label { margin: 0.7em 0 0.1em; color: var(--muted); font-size: 0.84em; }
+    .eni-pay-amount { margin: 0 0 0.45em; font-size: 1.8em; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .eni-pay-note { color: var(--muted); font-size: 0.78em; line-height: 1.45; margin: 0.7em 0 0; }
+
 	.progress-container {
 		width: 100%;
 		height: 12px;
@@ -1531,20 +1535,25 @@
     </header>
 
     <section class="dashboard-pay" id="desktop-pay" aria-label="Fizetés áttekintése">
-        <div class="desktop-section-heading">
-            <span>💰 Fizetés</span><small>Aktuális havi becslés</small>
-            <button class="privacy-toggle owner-beradat" id="privacy-btn" onclick="toggleOsszegLathatosag()" title="Összeg megjelenítése" aria-label="Fizetési összeg elrejtése vagy megjelenítése"></button>
+        <div id="tamas-pay-content">
+            <div class="desktop-section-heading">
+                <span>💰 Fizetés</span><small>Aktuális havi becslés</small>
+                <button class="privacy-toggle owner-beradat" id="privacy-btn" onclick="toggleOsszegLathatosag()" title="Összeg megjelenítése" aria-label="Fizetési összeg elrejtése vagy megjelenítése"></button>
+            </div>
+            <p id="fizu-osszeg" class="owner-beradat">0 Ft</p>
+            <p id="fizu-status"></p>
+            <p id="fizu-varhato" class="owner-beradat"></p>
+            <div class="progress-container owner-beradat"><div id="progress-bar"></div></div>
         </div>
-        <p id="fizu-osszeg" class="owner-beradat">0 Ft</p>
-
-	<p id="fizu-status"></p>
-
-	<p id="fizu-varhato" class="owner-beradat"></p>
-
-	<div class="progress-container owner-beradat">
-		<div id="progress-bar"></div>
-	</div>
-
+        <div id="eni-pay-content" style="display:none">
+            <div class="desktop-section-heading"><span>💶 Eni fizetése</span><small>20-tól 20-ig · fizetés 30-án</small></div>
+            <p class="eni-pay-label">Becsült bruttó</p>
+            <p id="eni-pay-gross" class="eni-pay-amount">0,00 €</p>
+            <p class="eni-pay-label">Becsült nettó</p>
+            <p id="eni-pay-net" class="eni-pay-amount">0,00 €</p>
+            <p id="eni-pay-info" class="eni-pay-note"></p>
+            <p class="eni-pay-note">Becslés a megadott bérlap szerinti órabérrel és levonási százalékokkal. Az étkezési levonás nincs beleszámítva.</p>
+        </div>
     </section>
 
     <section class="dashboard-calendar" aria-label="Műszaknaptár">
@@ -1649,6 +1658,7 @@
 </div>
 
 <script src="https://alcdn.msauth.net/browser/2.35.0/js/msal-browser.min.js"></script>
+<script src="/eni-pay-calculator.js"></script>
 
 <script>
 
@@ -2653,13 +2663,47 @@
 	   FIZU FRISSÍTÉSE
 	   ========================= */
 
+	function eniFizuOsszesites() {
+		const period = window.EniPayCalculator.payrollPeriod(new Date());
+		const muszakok = [];
+		for (let d = new Date(period.start); d <= period.end; d.setDate(d.getDate() + 1)) {
+			const tipus = muszakTipus(d);
+			const intervallum = muszakIdointervallum(d);
+			if (!intervallum || !/^eni_/.test(tipus)) continue;
+			muszakok.push({
+				datum: new Date(d),
+				start: intervallum[0],
+				end: intervallum[1],
+				unnepnap: window.EniPayCalculator.isFinnishHoliday(d)
+			});
+		}
+		return window.EniPayCalculator.calculate(muszakok, period.start, period.end);
+	}
+
+	function frissitEniFizu() {
+		const b = eniFizuOsszesites();
+		const eur = n => n.toLocaleString("hu-HU", { style: "currency", currency: "EUR" });
+		document.getElementById("eni-pay-gross").textContent = eur(b.brutto);
+		document.getElementById("eni-pay-net").textContent = eur(b.netto);
+		const fmt = d => d.toLocaleDateString("hu-HU", { year: "numeric", month: "2-digit", day: "2-digit" });
+		document.getElementById("eni-pay-info").textContent =
+			"Elszámolási időszak: " + fmt(b.kezdet) + " – " + fmt(b.veg) +
+			" · " + b.orak.toLocaleString("hu-HU", { maximumFractionDigits: 2 }) + " óra" +
+			" · ebből vasárnap " + b.vasarnapiOrak.toLocaleString("hu-HU", { maximumFractionDigits: 2 }) + " óra, esti pótlék " +
+			b.estiOrak.toLocaleString("hu-HU", { maximumFractionDigits: 2 }) + " óra";
+	}
+
 	function frissitFizu() {
 
 		frissitJelmagyarazat();
 
 		frissitAktualisMuszakPanel();
 
-		if (selectedProfile === "reka" || selectedProfile === "eni") {
+		if (selectedProfile === "eni") {
+			if (bejelentkezve && currentProfile === "eni") frissitEniFizu();
+			return;
+		}
+		if (selectedProfile === "reka") {
 			const statusz = document.getElementById("fizu-status");
 			if (statusz) statusz.textContent = "A bérszámítás jelenleg nincs bekapcsolva.";
 			return;
@@ -3344,17 +3388,22 @@
 		const viewedName = profilMegjelenitese(selectedProfile || currentProfile);
 		const ownProfileSelected = bejelentkezve && selectedProfile === currentProfile;
 		const payEnabled = selectedProfile === "tamas";
+		const payPanelEnabled = selectedProfile === "tamas" || selectedProfile === "eni";
 		const payPanel = document.getElementById("desktop-pay");
 		const payHistory = document.querySelector(".dashboard-history");
 		const payDebug = document.getElementById("ber-debug");
-		if (payPanel) payPanel.style.display = ownProfileSelected && payEnabled ? "" : "none";
-		if (payHistory) payHistory.style.display = ownProfileSelected && payEnabled ? "" : "none";
+		if (payPanel) payPanel.style.display = ownProfileSelected && payPanelEnabled ? "" : "none";
+		const tamasPayContent = document.getElementById("tamas-pay-content");
+		const eniPayContent = document.getElementById("eni-pay-content");
+		if (tamasPayContent) tamasPayContent.style.display = selectedProfile === "tamas" && ownProfileSelected ? "" : "none";
+		if (eniPayContent) eniPayContent.style.display = selectedProfile === "eni" && ownProfileSelected ? "" : "none";
+		if (payHistory) payHistory.style.display = ownProfileSelected && selectedProfile === "tamas" ? "" : "none";
 		if (payDebug) {
-			payDebug.style.display = ownProfileSelected && payEnabled ? "block" : "none";
+			payDebug.style.display = ownProfileSelected && selectedProfile === "tamas" ? "block" : "none";
 			if (!ownProfileSelected) payDebug.removeAttribute("open");
 		}
 		const payInfo = document.getElementById("fizu-info");
-		if (payInfo) payInfo.style.display = ownProfileSelected && payEnabled ? "" : "none";
+		if (payInfo) payInfo.style.display = ownProfileSelected && selectedProfile === "tamas" ? "" : "none";
 		const switcher = document.getElementById("profile-switcher");
 		const profileSelect = document.getElementById("profile-select");
 		if (switcher) switcher.style.display = bejelentkezve && currentProfile === "tamas" ? "flex" : "none";
