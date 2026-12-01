@@ -1689,7 +1689,7 @@
   const source=original.get(node); const trimmed=source.trim();
   if(!trimmed)return;
   const translated=translations[trimmed];
-  if(translated){const lead=source.match(/^\\s*/)[0],tail=source.match(/\\s*$/)[0];node.nodeValue=language==="en"?lead+translated+tail:source;}
+  if(translated){const lead=source.match(/^\s*/)[0],tail=source.match(/\s*$/)[0];const next=language==="en"?lead+translated+tail:source;if(node.nodeValue!==next)node.nodeValue=next;}
  }
  function applyLanguage(){
   document.documentElement.lang=language;
