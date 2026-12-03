@@ -156,7 +156,7 @@ app.http("muszakokPost", {
             };
             const engedelyezettTipusok = engedelyezettTipusokProfilonkent[profile] || [];
             const eniDinamikusMuszak = profile === "eni" && (() => {
-                const match = /^eni_(\\d{4})_(\\d{4})_(itis|tripla)$/.exec(tipus);
+                const match = /^eni_(\d{4})_(\d{4})_(itis|tripla)$/.exec(tipus);
                 if (!match) return false;
                 const [, start, end] = match;
                 const validTime = value => {
