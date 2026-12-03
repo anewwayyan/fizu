@@ -171,8 +171,24 @@ app.http("muszakokPost", {
                 eni: ["nyitas", "zaras", "szabad", "szabi", "eni_0730_1330_itis", "eni_0730_1330_tripla", "eni_1030_1530_itis", "eni_1030_1530_tripla", "eni_1530_2030_itis", "eni_1530_2030_tripla", "eni_1630_2030_itis", "eni_1630_2030_tripla", "eni_0800_1500_itis", "eni_0800_1500_tripla", "eni_0900_1300_itis", "eni_0900_1300_tripla", "eni_1000_1500_itis", "eni_1000_1500_tripla", "eni_1100_1600_itis", "eni_1100_1600_tripla", "eni_1300_2030_itis", "eni_1300_2030_tripla", "eni_1500_2030_itis", "eni_1500_2030_tripla"]
             };
             const engedelyezettTipusok = engedelyezettTipusokProfilonkent[profile] || [];
+            const eniDinamikusMuszak = profile === "eni" && (() => {
+                const match = /^eni_(\\d{4})_(\\d{4})_(itis|tripla)$/.exec(tipus);
+                if (!match) return false;
+                const [, start, end] = match;
+                const validTime = value => {
+                    const hour = Number(value.slice(0, 2));
+                    const minute = Number(value.slice(2));
+                    return hour >= 0 && hour <= 23 && [0, 30].includes(minute);
+                };
+                const startMinutes = Number(start.slice(0, 2)) * 60 + Number(start.slice(2));
+                const endMinutes = Number(end.slice(0, 2)) * 60 + Number(end.slice(2));
+                return validTime(start) && validTime(end) &&
+                    startMinutes >= 360 && startMinutes <= 1200 &&
+                    endMinutes >= 390 && endMinutes <= 1230 &&
+                    endMinutes > startMinutes;
+            })();
 
-            if (!engedelyezettTipusok.includes(tipus)) {
+            if (!engedelyezettTipusok.includes(tipus) && !eniDinamikusMuszak) {
 
                 return {
                     status: 400,
