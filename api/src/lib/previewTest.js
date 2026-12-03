@@ -11,7 +11,8 @@ function resolveWriteProfile(request, authenticatedProfile) {
 
     let hostname = "";
     try {
-        hostname = new URL(request.url).hostname;
+        const origin = request.headers.get("origin") || "";
+        hostname = new URL(origin).hostname;
     } catch (_) {
         return { ok: false, status: 403, error: "Érvénytelen preview kérés." };
     }
