@@ -2757,7 +2757,7 @@
 		frissitAktualisMuszakPanel();
 
 		if (selectedProfile === "eni") {
-			if (bejelentkezve && currentProfile === "eni") frissitEniFizu();
+			if (bejelentkezve && (currentProfile === "eni" || previewTesztModAktiv())) frissitEniFizu();
 			return;
 		}
 		if (selectedProfile === "reka") {
@@ -3282,7 +3282,7 @@
 			const vanBejegyzes = !!naptarBejegyzesek[kulcs];
 
 			const pontHtml =
-				isOwner && vanBejegyzes
+				szerkeszthetoKivalasztottProfil() && vanBejegyzes
 					? `<span class="naptar-pont" title="Van naptárbejegyzés"></span>`
 					: "";
 
@@ -3348,6 +3348,15 @@
 	let selectedProfile = null;
 	let currentAccount = null;
 
+	const PREVIEW_TEST_HOST = "jolly-plant-07e0f0310-3.centralus.5.azurestaticapps.net";
+	function previewTesztModAktiv() {
+		return bejelentkezve && currentProfile === "tamas" &&
+			window.location.hostname === PREVIEW_TEST_HOST;
+	}
+	function szerkeszthetoKivalasztottProfil() {
+		return isOwner || (previewTesztModAktiv() && ["reka", "eni"].includes(selectedProfile));
+	}
+
 	function apiReadUrl(path) {
 		if (!selectedProfile || selectedProfile === currentProfile) return path;
 		return path + (path.includes("?") ? "&" : "?") + "profile=" + encodeURIComponent(selectedProfile);
@@ -3383,6 +3392,9 @@
 		const accessToken = await acquireApiToken();
 		const headers = new Headers(options.headers || {});
 		headers.set("X-API-Authorization", "Bearer " + accessToken);
+		if (previewTesztModAktiv() && selectedProfile !== currentProfile) {
+			headers.set("X-Preview-Profile", selectedProfile);
+		}
 		return window.fetch(url, { ...options, headers });
 	}
 
@@ -3450,11 +3462,11 @@
 		const payPanel = document.getElementById("desktop-pay");
 		const payHistory = document.querySelector(".dashboard-history");
 		const payDebug = document.getElementById("ber-debug");
-		if (payPanel) payPanel.style.display = ownProfileSelected && payPanelEnabled ? "" : "none";
+		if (payPanel) payPanel.style.display = (ownProfileSelected || (previewTesztModAktiv() && selectedProfile === "eni")) && payPanelEnabled ? "" : "none";
 		const tamasPayContent = document.getElementById("tamas-pay-content");
 		const eniPayContent = document.getElementById("eni-pay-content");
 		if (tamasPayContent) tamasPayContent.style.display = selectedProfile === "tamas" && ownProfileSelected ? "" : "none";
-		if (eniPayContent) eniPayContent.style.display = selectedProfile === "eni" && ownProfileSelected ? "" : "none";
+		if (eniPayContent) eniPayContent.style.display = selectedProfile === "eni" && (ownProfileSelected || previewTesztModAktiv()) ? "" : "none";
 		if (payHistory) payHistory.style.display = ownProfileSelected && selectedProfile === "tamas" ? "" : "none";
 		if (payDebug) {
 			payDebug.style.display = ownProfileSelected && selectedProfile === "tamas" ? "block" : "none";
@@ -3513,8 +3525,8 @@
 		const ownerResz = document.getElementById("owner-szerkesztes");
 		const nemOwnerUzenet = document.getElementById("nem-owner-uzenet");
 		if (!ownerResz || !nemOwnerUzenet) return;
-		ownerResz.style.display = isOwner ? "block" : "none";
-		nemOwnerUzenet.style.display = isOwner ? "none" : "block";
+		ownerResz.style.display = szerkeszthetoKivalasztottProfil() ? "block" : "none";
+		nemOwnerUzenet.style.display = szerkeszthetoKivalasztottProfil() ? "none" : "block";
 		ownerResz.querySelectorAll("[data-profiles]").forEach(function (gomb) {
 			gomb.style.display = gomb.dataset.profiles.split(",").includes(selectedProfile) ? "" : "none";
 		});
@@ -3743,7 +3755,7 @@
 
 	async function muszakBeallit(tipus) {
 
-		if (!isOwner) {
+		if (!szerkeszthetoKivalasztottProfil()) {
 			alert("A műszakok szerkesztéséhez be kell jelentkezned.");
 			return;
 		}
@@ -3824,7 +3836,7 @@
 
 	async function muszakTorol() {
 
-		if (!isOwner) {
+		if (!szerkeszthetoKivalasztottProfil()) {
 			alert("A műszakok szerkesztéséhez be kell jelentkezned.");
 			return;
 		}
@@ -4018,7 +4030,7 @@
 
 	async function naptarBejegyzesMent() {
 
-		if (!isOwner) {
+		if (!szerkeszthetoKivalasztottProfil()) {
 			alert("A naptár szerkesztéséhez be kell jelentkezned.");
 			return;
 		}
@@ -4102,7 +4114,7 @@
 
 	async function naptarBejegyzesTorol() {
 
-		if (!isOwner) {
+		if (!szerkeszthetoKivalasztottProfil()) {
 			alert("A naptár szerkesztéséhez be kell jelentkezned.");
 			return;
 		}
