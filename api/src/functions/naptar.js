@@ -1,6 +1,7 @@
 const { app } = require("@azure/functions");
 const { TableClient } = require("@azure/data-tables");
 const { authenticateRequest } = require("../lib/auth");
+const { resolveWriteProfile } = require("../lib/previewTest");
 
 const TABLA_NEV = "NaptarBejegyzesek";
 
@@ -133,7 +134,11 @@ app.http("naptarPost", {
         if (!auth.ok) {
             return { status: auth.status, jsonBody: { hiba: auth.error } };
         }
-        const profile = auth.identity.profile;
+        const writeAccess = resolveWriteProfile(request, auth.identity.profile);
+        if (!writeAccess.ok) {
+            return { status: writeAccess.status, jsonBody: { hiba: writeAccess.error } };
+        }
+        const profile = writeAccess.profile;
 
         try {
 
@@ -226,7 +231,11 @@ app.http("naptarDelete", {
         if (!auth.ok) {
             return { status: auth.status, jsonBody: { hiba: auth.error } };
         }
-        const profile = auth.identity.profile;
+        const writeAccess = resolveWriteProfile(request, auth.identity.profile);
+        if (!writeAccess.ok) {
+            return { status: writeAccess.status, jsonBody: { hiba: writeAccess.error } };
+        }
+        const profile = writeAccess.profile;
 
         try {
 
