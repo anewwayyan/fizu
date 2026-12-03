@@ -1,7 +1,7 @@
 const { app } = require("@azure/functions");
 const { TableClient } = require("@azure/data-tables");
 const { authenticateRequest } = require("../lib/auth");
-const { resolveWriteProfile } = require("../lib/previewTest");
+const { resolveReadProfile, resolveWriteProfile } = require("../lib/previewTest");
 
 const TABLA_NEV = "MuszakModositasok";
 
@@ -16,34 +16,6 @@ function isValidDateKey(value) {
     return date.getUTCFullYear() === year &&
         date.getUTCMonth() === month - 1 &&
         date.getUTCDate() === day;
-}
-
-function resolveReadProfile(request, ownProfile) {
-    const requestedProfile = request.query.get("profile");
-
-    if (!requestedProfile || requestedProfile === ownProfile) {
-        return { ok: true, profile: ownProfile };
-    }
-
-    // Only Tamás may read another profile. The identity comes from the
-    // verified Entra token, never from a client-supplied role.
-    if (ownProfile !== "tamas") {
-        return {
-            ok: false,
-            status: 403,
-            error: "Nincs jogosultság másik profil adatainak megtekintéséhez."
-        };
-    }
-
-    if (!["tamas", "reka", "eni"].includes(requestedProfile)) {
-        return {
-            ok: false,
-            status: 400,
-            error: "Érvénytelen profil."
-        };
-    }
-
-    return { ok: true, profile: requestedProfile };
 }
 
 function getTableClient() {
@@ -90,8 +62,20 @@ app.http("muszakokGet", {
 
             const modositasok = {};
 
+            // Preview reads start with the real schedule, then apply isolated
+            // preview overrides. A tombstone hides a real entry without deleting it.
             for await (const entity of client.listEntities({ queryOptions: { filter: "PartitionKey eq '" + profile + "'" } })) {
                 modositasok[entity.rowKey] = entity.tipus;
+            }
+
+            if (readAccess.preview) {
+                for await (const entity of client.listEntities({ queryOptions: { filter: "PartitionKey eq '" + readAccess.storagePartition + "'" } })) {
+                    if (entity.tipus === "__preview_deleted__") {
+                        delete modositasok[entity.rowKey];
+                    } else {
+                        modositasok[entity.rowKey] = entity.tipus;
+                    }
+                }
             }
 
             return {
@@ -202,7 +186,7 @@ app.http("muszakokPost", {
 
             await client.upsertEntity(
                 {
-                    partitionKey: profile,
+                    partitionKey: writeAccess.storagePartition,
                     rowKey: datum,
                     tipus: tipus
                 },
@@ -273,10 +257,15 @@ app.http("muszakokDelete", {
 
             try {
 
-                await client.deleteEntity(
-                    profile,
-                    datum
-                );
+                if (writeAccess.preview) {
+                    await client.upsertEntity({
+                        partitionKey: writeAccess.storagePartition,
+                        rowKey: datum,
+                        tipus: "__preview_deleted__"
+                    }, "Replace");
+                } else {
+                    await client.deleteEntity(profile, datum);
+                }
 
             } catch (error) {
 
