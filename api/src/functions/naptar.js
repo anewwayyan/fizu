@@ -1,37 +1,9 @@
 const { app } = require("@azure/functions");
 const { TableClient } = require("@azure/data-tables");
 const { authenticateRequest } = require("../lib/auth");
-const { resolveWriteProfile } = require("../lib/previewTest");
+const { resolveReadProfile, resolveWriteProfile } = require("../lib/previewTest");
 
 const TABLA_NEV = "NaptarBejegyzesek";
-
-function resolveReadProfile(request, ownProfile) {
-    const requestedProfile = request.query.get("profile");
-
-    if (!requestedProfile || requestedProfile === ownProfile) {
-        return { ok: true, profile: ownProfile };
-    }
-
-    // Only Tamás may read another profile. The identity comes from the
-    // verified Entra token, never from a client-supplied role.
-    if (ownProfile !== "tamas") {
-        return {
-            ok: false,
-            status: 403,
-            error: "Nincs jogosultság másik profil adatainak megtekintéséhez."
-        };
-    }
-
-    if (!["tamas", "reka", "eni"].includes(requestedProfile)) {
-        return {
-            ok: false,
-            status: 400,
-            error: "Érvénytelen profil."
-        };
-    }
-
-    return { ok: true, profile: requestedProfile };
-}
 
 function isValidDateKey(value) {
     if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -91,12 +63,25 @@ app.http("naptarGet", {
             const bejegyzesek = {};
 
             for await (const entity of client.listEntities({ queryOptions: { filter: "PartitionKey eq '" + profile + "'" } })) {
-
                 bejegyzesek[entity.rowKey] = {
                     cim: entity.cim || "",
                     megjegyzes: entity.megjegyzes || "",
                     ido: entity.ido || ""
                 };
+            }
+
+            if (readAccess.preview) {
+                for await (const entity of client.listEntities({ queryOptions: { filter: "PartitionKey eq '" + readAccess.storagePartition + "'" } })) {
+                    if (entity.previewDeleted === true) {
+                        delete bejegyzesek[entity.rowKey];
+                    } else {
+                        bejegyzesek[entity.rowKey] = {
+                            cim: entity.cim || "",
+                            megjegyzes: entity.megjegyzes || "",
+                            ido: entity.ido || ""
+                        };
+                    }
+                }
             }
 
             return {
@@ -181,7 +166,7 @@ app.http("naptarPost", {
 
             await client.upsertEntity(
                 {
-                    partitionKey: profile,
+                    partitionKey: writeAccess.storagePartition,
                     rowKey: datum,
                     cim: cim,
                     megjegyzes: megjegyzes,
@@ -256,10 +241,15 @@ app.http("naptarDelete", {
 
             try {
 
-                await client.deleteEntity(
-                    profile,
-                    datum
-                );
+                if (writeAccess.preview) {
+                    await client.upsertEntity({
+                        partitionKey: writeAccess.storagePartition,
+                        rowKey: datum,
+                        previewDeleted: true
+                    }, "Replace");
+                } else {
+                    await client.deleteEntity(profile, datum);
+                }
 
             } catch (error) {
 
