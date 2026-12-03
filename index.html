@@ -3720,7 +3720,7 @@
 	}
 
 	function eniMuszakReszek(tipus) {
-		const match = /^eni_(\\d{4})_(\\d{4})(?:_(itis|tripla))?$/.exec(tipus || "");
+		const match = /^eni_(\d{4})_(\d{4})(?:_(itis|tripla))?$/.exec(tipus || "");
 		return match ? {
 			muszak: "eni_" + match[1] + "_" + match[2],
 			kezdes: match[1],
