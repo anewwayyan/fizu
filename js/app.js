@@ -1,6 +1,4 @@
-<script>
-
-	let temaAtmenetIdozito;
+ 	let temaAtmenetIdozito;
 	let temaValtasFolyamatban = false;
 
 	function temaGombFrissites() {
@@ -2842,5 +2840,3 @@
 
 	// Napváltáskor automatikusan frissüljön a visszaszámláló.
 	setInterval(frissitFelmondasiVisszaszamlalo, 60000);
-
-</script>
