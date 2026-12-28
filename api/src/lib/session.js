@@ -22,7 +22,10 @@ function getTable() {
                 if (error.statusCode !== 409) throw error;
             }
             return client;
-        })();
+        })().catch(error => {
+            tablePromise = null;
+            throw error;
+        });
     }
     return tablePromise;
 }
