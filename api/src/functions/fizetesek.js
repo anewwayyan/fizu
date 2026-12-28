@@ -4,7 +4,7 @@ const {
     TableServiceClient
 } = require("@azure/data-tables");
 
-const { authenticateRequest } = require("../lib/auth");
+const { authenticateSessionRequest } = require("../lib/session");
 
 const TABLA_NEV = "FizetesElozmenyek";
 
@@ -62,7 +62,7 @@ app.http("fizetesekGet", {
     route: "fizetesek",
 
     handler: async (request) => {
-        const auth = await authenticateRequest(request);
+        const auth = await authenticateSessionRequest(request);
         if (!auth.ok) {
             return { status: auth.status, jsonBody: { hiba: auth.error } };
         }
@@ -134,7 +134,7 @@ app.http("fizetesekPost", {
     route: "fizetesek",
 
     handler: async (request) => {
-        const auth = await authenticateRequest(request);
+        const auth = await authenticateSessionRequest(request);
         if (!auth.ok) {
             return { status: auth.status, jsonBody: { hiba: auth.error } };
         }
