@@ -11,11 +11,18 @@ app.http("sessionCheck", {
             if (!result.ok) {
                 return {
                     status: result.status,
-                    headers: result.clearCookie ? { "Set-Cookie": clearSessionCookie() } : {},
+                    headers: {
+                        "Cache-Control": "no-store",
+                        ...(result.clearCookie ? { "Set-Cookie": clearSessionCookie() } : {})
+                    },
                     jsonBody: { authenticated: false, hiba: result.error }
                 };
             }
-            return { status: 200, jsonBody: { authenticated: true, profile: result.identity.profile } };
+            return {
+                status: 200,
+                headers: { "Cache-Control": "no-store" },
+                jsonBody: { authenticated: true, profile: result.identity.profile }
+            };
         } catch (error) {
             console.error("Session check failed:", error);
             return { status: 503, jsonBody: { authenticated: false, hiba: "A munkamenet ellenőrzése átmenetileg nem sikerült." } };
