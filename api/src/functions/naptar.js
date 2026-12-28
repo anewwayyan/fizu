@@ -1,6 +1,6 @@
 const { app } = require("@azure/functions");
 const { TableClient } = require("@azure/data-tables");
-const { authenticateRequest } = require("../lib/auth");
+const { authenticateSessionRequest } = require("../lib/session");
 const { resolveReadProfile, resolveWriteProfile } = require("../lib/previewTest");
 
 const TABLA_NEV = "NaptarBejegyzesek";
@@ -46,7 +46,7 @@ app.http("naptarGet", {
     route: "naptar",
 
     handler: async (request) => {
-        const auth = await authenticateRequest(request);
+        const auth = await authenticateSessionRequest(request);
         if (!auth.ok) {
             return { status: auth.status, jsonBody: { hiba: auth.error } };
         }
@@ -115,7 +115,7 @@ app.http("naptarPost", {
     route: "naptar",
 
     handler: async (request) => {
-        const auth = await authenticateRequest(request);
+        const auth = await authenticateSessionRequest(request);
         if (!auth.ok) {
             return { status: auth.status, jsonBody: { hiba: auth.error } };
         }
@@ -212,7 +212,7 @@ app.http("naptarDelete", {
     route: "naptar",
 
     handler: async (request) => {
-        const auth = await authenticateRequest(request);
+        const auth = await authenticateSessionRequest(request);
         if (!auth.ok) {
             return { status: auth.status, jsonBody: { hiba: auth.error } };
         }

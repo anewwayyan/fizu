@@ -1,4 +1,4 @@
-name: Eni pay calculator tests
+name: Eni pay calculator and API tests
 on:
   pull_request:
     branches: [main]
@@ -13,3 +13,7 @@ jobs:
         with:
           node-version: 22
       - run: node --test tests/eni-pay-calculator.test.js
+      - name: Install API dependencies
+        run: npm install --prefix api
+      - name: Run API session tests
+        run: npm test --prefix api

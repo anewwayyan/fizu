@@ -1,6 +1,6 @@
 const { app } = require("@azure/functions");
 const { TableClient } = require("@azure/data-tables");
-const { authenticateRequest } = require("../lib/auth");
+const { authenticateSessionRequest } = require("../lib/session");
 const { resolveReadProfile, resolveWriteProfile } = require("../lib/previewTest");
 
 const TABLA_NEV = "MuszakModositasok";
@@ -46,7 +46,7 @@ app.http("muszakokGet", {
     route: "muszakok",
 
     handler: async (request) => {
-        const auth = await authenticateRequest(request);
+        const auth = await authenticateSessionRequest(request);
         if (!auth.ok) {
             return { status: auth.status, jsonBody: { hiba: auth.error } };
         }
@@ -109,7 +109,7 @@ app.http("muszakokPost", {
     route: "muszakok",
 
     handler: async (request) => {
-        const auth = await authenticateRequest(request);
+        const auth = await authenticateSessionRequest(request);
         if (!auth.ok) {
             return { status: auth.status, jsonBody: { hiba: auth.error } };
         }
@@ -228,7 +228,7 @@ app.http("muszakokDelete", {
     route: "muszakok",
 
     handler: async (request) => {
-        const auth = await authenticateRequest(request);
+        const auth = await authenticateSessionRequest(request);
         if (!auth.ok) {
             return { status: auth.status, jsonBody: { hiba: auth.error } };
         }
