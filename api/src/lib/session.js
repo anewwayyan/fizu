@@ -31,7 +31,12 @@ function readCookie(request) {
     const header = request.headers.get("cookie") || "";
     const item = header.split(";").map(value => value.trim())
         .find(value => value.startsWith(COOKIE_NAME + "="));
-    return item ? decodeURIComponent(item.slice(COOKIE_NAME.length + 1)) : null;
+    if (!item) return null;
+    try {
+        return decodeURIComponent(item.slice(COOKIE_NAME.length + 1));
+    } catch (_) {
+        return null;
+    }
 }
 
 function cookieHeader(value, maxAge) {
@@ -93,6 +98,7 @@ async function authenticateSessionRequest(request) {
     }
 
     // Refresh activity at most once per minute to limit Table Storage writes.
+    const lastActivityAt = Date.parse(entity.lastActivityAt);
     if (now - lastActivityAt >= 60 * 1000) {
         await client.updateEntity({
             partitionKey: "session",
