@@ -73,6 +73,18 @@ async function createSession(profile) {
 }
 
 async function authenticateSessionRequest(request) {
+    const method = String(request.method || "GET").toUpperCase();
+    if (method !== "GET" && method !== "HEAD") {
+        const origin = request.headers.get("origin");
+        try {
+            if (!origin || new URL(origin).origin !== new URL(request.url).origin) {
+                return { ok: false, status: 403, error: "Érvénytelen kérésforrás." };
+            }
+        } catch (_) {
+            return { ok: false, status: 403, error: "Érvénytelen kérésforrás." };
+        }
+    }
+
     const token = readCookie(request);
     if (!token || token.length > 256) {
         return { ok: false, status: 401, error: "A munkamenet lejárt. Jelentkezz be újra." };
