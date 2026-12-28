@@ -1,0 +1,123 @@
+const crypto = require("node:crypto");
+const { TableClient } = require("@azure/data-tables");
+
+const TABLE_NAME = "FelhasznaloiMunkamenetek";
+const COOKIE_NAME = "beofizu_session";
+const IDLE_LIMIT_MS = 7 * 24 * 60 * 60 * 1000;
+const ABSOLUTE_LIMIT_MS = 30 * 24 * 60 * 60 * 1000;
+
+let tablePromise;
+
+function getTable() {
+    if (!tablePromise) {
+        const connectionString = process.env.MuszakModositasokStorage;
+        if (!connectionString) {
+            throw new Error("Hiányzik a MuszakModositasokStorage környezeti változó.");
+        }
+        tablePromise = (async () => {
+            const client = TableClient.fromConnectionString(connectionString, TABLE_NAME);
+            try {
+                await client.createTable();
+            } catch (error) {
+                if (error.statusCode !== 409) throw error;
+            }
+            return client;
+        })();
+    }
+    return tablePromise;
+}
+
+function readCookie(request) {
+    const header = request.headers.get("cookie") || "";
+    const item = header.split(";").map(value => value.trim())
+        .find(value => value.startsWith(COOKIE_NAME + "="));
+    return item ? decodeURIComponent(item.slice(COOKIE_NAME.length + 1)) : null;
+}
+
+function cookieHeader(value, maxAge) {
+    return COOKIE_NAME + "=" + encodeURIComponent(value) +
+        "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + maxAge;
+}
+
+function hashToken(token) {
+    return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+async function createSession(profile) {
+    const token = crypto.randomBytes(32).toString("base64url");
+    const now = Date.now();
+    const client = await getTable();
+    await client.createEntity({
+        partitionKey: "session",
+        rowKey: hashToken(token),
+        profile,
+        createdAt: new Date(now).toISOString(),
+        lastActivityAt: new Date(now).toISOString()
+    });
+    return cookieHeader(token, ABSOLUTE_LIMIT_MS / 1000);
+}
+
+async function authenticateSessionRequest(request) {
+    const token = readCookie(request);
+    if (!token || token.length > 256) {
+        return { ok: false, status: 401, error: "A munkamenet lejárt. Jelentkezz be újra." };
+    }
+
+    const client = await getTable();
+    const key = hashToken(token);
+    let entity;
+    try {
+        entity = await client.getEntity("session", key);
+    } catch (error) {
+        if (error.statusCode === 404) {
+            return { ok: false, status: 401, error: "A munkamenet nem érvényes. Jelentkezz be újra." };
+        }
+        throw error;
+    }
+
+    const now = Date.now();
+    const createdAt = Date.parse(entity.createdAt);
+    const lastActivityAt = Date.parse(entity.lastActivityAt);
+    const expired = !Number.isFinite(createdAt) || !Number.isFinite(lastActivityAt) ||
+        now - lastActivityAt >= IDLE_LIMIT_MS || now - createdAt >= ABSOLUTE_LIMIT_MS;
+
+    if (expired) {
+        await client.deleteEntity("session", key).catch(error => {
+            if (error.statusCode !== 404) throw error;
+        });
+        return { ok: false, status: 401, error: "A munkamenet lejárt. Jelentkezz be újra.", clearCookie: true };
+    }
+
+    // Refresh activity at most once per minute to limit Table Storage writes.
+    if (now - lastActivityAt >= 60 * 1000) {
+        await client.updateEntity({
+            partitionKey: "session",
+            rowKey: key,
+            lastActivityAt: new Date(now).toISOString()
+        }, "Merge");
+    }
+
+    if (typeof entity.profile !== "string" || !["tamas", "reka", "eni"].includes(entity.profile)) {
+        return { ok: false, status: 401, error: "Érvénytelen munkamenet.", clearCookie: true };
+    }
+
+    return { ok: true, identity: { profile: entity.profile } };
+}
+
+async function revokeSession(request) {
+    const token = readCookie(request);
+    if (token && token.length <= 256) {
+        const client = await getTable();
+        await client.deleteEntity("session", hashToken(token)).catch(error => {
+            if (error.statusCode !== 404) throw error;
+        });
+    }
+    return cookieHeader("", 0);
+}
+
+module.exports = {
+    createSession,
+    authenticateSessionRequest,
+    revokeSession,
+    clearSessionCookie: () => cookieHeader("", 0)
+};
