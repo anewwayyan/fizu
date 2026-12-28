@@ -19,6 +19,24 @@
       ]
     },
     {
+      "route": "/api/session-check",
+      "methods": [
+        "GET"
+      ],
+      "allowedRoles": [
+        "anonymous"
+      ]
+    },
+    {
+      "route": "/api/session-logout",
+      "methods": [
+        "POST"
+      ],
+      "allowedRoles": [
+        "anonymous"
+      ]
+    },
+    {
       "route": "/api/muszakok*",
       "methods": [
         "GET"
