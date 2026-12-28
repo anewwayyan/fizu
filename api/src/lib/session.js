@@ -43,6 +43,13 @@ function hashToken(token) {
     return crypto.createHash("sha256").update(token).digest("hex");
 }
 
+function isSessionExpired(createdAtValue, lastActivityAtValue, now = Date.now()) {
+    const createdAt = Date.parse(createdAtValue);
+    const lastActivityAt = Date.parse(lastActivityAtValue);
+    return !Number.isFinite(createdAt) || !Number.isFinite(lastActivityAt) ||
+        now - lastActivityAt >= IDLE_LIMIT_MS || now - createdAt >= ABSOLUTE_LIMIT_MS;
+}
+
 async function createSession(profile) {
     const token = crypto.randomBytes(32).toString("base64url");
     const now = Date.now();
@@ -76,10 +83,7 @@ async function authenticateSessionRequest(request) {
     }
 
     const now = Date.now();
-    const createdAt = Date.parse(entity.createdAt);
-    const lastActivityAt = Date.parse(entity.lastActivityAt);
-    const expired = !Number.isFinite(createdAt) || !Number.isFinite(lastActivityAt) ||
-        now - lastActivityAt >= IDLE_LIMIT_MS || now - createdAt >= ABSOLUTE_LIMIT_MS;
+    const expired = isSessionExpired(entity.createdAt, entity.lastActivityAt, now);
 
     if (expired) {
         await client.deleteEntity("session", key).catch(error => {
@@ -119,5 +123,8 @@ module.exports = {
     createSession,
     authenticateSessionRequest,
     revokeSession,
-    clearSessionCookie: () => cookieHeader("", 0)
+    clearSessionCookie: () => cookieHeader("", 0),
+    isSessionExpired,
+    IDLE_LIMIT_MS,
+    ABSOLUTE_LIMIT_MS
 };
