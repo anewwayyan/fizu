@@ -1658,54 +1658,87 @@
 	}
 
 	async function apiFetch(url, options = {}) {
-		const accessToken = await acquireApiToken();
 		const headers = new Headers(options.headers || {});
-		headers.set("X-API-Authorization", "Bearer " + accessToken);
 		if (previewTesztModAktiv() && selectedProfile !== currentProfile) {
 			headers.set("X-Preview-Profile", selectedProfile);
 		}
-		return window.fetch(url, { ...options, headers });
+		const response = await window.fetch(url, { ...options, credentials: "same-origin", headers });
+		if (response.status === 401 && bejelentkezve) {
+			bejelentkezve = false;
+			isOwner = false;
+			currentProfile = null;
+			selectedProfile = null;
+			currentAccount = null;
+			frissitAuthFelulet();
+		}
+		return response;
 	}
 
 	function bejelentkezesInditasa() {
-		return msalApp.loginRedirect({ scopes: [API_SCOPE] });
+		return msalApp.loginRedirect({ scopes: [API_SCOPE], prompt: "login" });
 	}
 
-	function kijelentkezesInditasa() {
+	async function kijelentkezesInditasa() {
 		const account = msalApp.getActiveAccount() || currentAccount;
+		try {
+			await window.fetch("/api/session-logout", { method: "POST", credentials: "same-origin" });
+		} catch (error) {
+			console.error("A szerveroldali munkamenet lezárása nem sikerült:", error);
+		}
 		return msalApp.logoutRedirect({ account: account || undefined, postLogoutRedirectUri: window.location.origin + "/" });
 	}
 
 	async function authAllapotBetoltese() {
 		try {
 			const redirectResult = await msalApp.handleRedirectPromise();
-			if (redirectResult && redirectResult.account) msalApp.setActiveAccount(redirectResult.account);
-			currentAccount = msalApp.getActiveAccount() || msalApp.getAllAccounts()[0] || null;
-			if (!currentAccount) {
-				bejelentkezve = false;
-				isOwner = false;
-				currentProfile = null;
-				selectedProfile = null;
-				frissitAuthFelulet();
-				return false;
+			if (redirectResult && redirectResult.account) {
+				msalApp.setActiveAccount(redirectResult.account);
+				currentAccount = redirectResult.account;
+				const accessToken = await acquireApiToken();
+				const response = await window.fetch("/api/auth-check", {
+					method: "GET",
+					credentials: "same-origin",
+					headers: { "X-API-Authorization": "Bearer " + accessToken, "Accept": "application/json" }
+				});
+				const result = await response.json().catch(() => ({}));
+				if (!response.ok || result.authenticated !== true || !result.profile) {
+					throw new Error(result.hiba || "A szerver nem tudta létrehozni a munkamenetet.");
+				}
+				currentProfile = result.profile;
+			} else {
+				currentAccount = msalApp.getActiveAccount() || msalApp.getAllAccounts()[0] || null;
+				if (!currentAccount) {
+					bejelentkezve = false;
+					isOwner = false;
+					currentProfile = null;
+					selectedProfile = null;
+					frissitAuthFelulet();
+					return false;
+				}
+				const response = await window.fetch("/api/session-check", {
+					method: "GET",
+					credentials: "same-origin",
+					headers: { "Accept": "application/json" }
+				});
+				const result = await response.json().catch(() => ({}));
+				if (!response.ok || result.authenticated !== true || !result.profile) {
+					await msalApp.clearCache({ account: currentAccount });
+					currentAccount = null;
+					bejelentkezve = false;
+					isOwner = false;
+					currentProfile = null;
+					selectedProfile = null;
+					frissitAuthFelulet();
+					return false;
+				}
+				currentProfile = result.profile;
 			}
-
 			msalApp.setActiveAccount(currentAccount);
-			const accessToken = await acquireApiToken();
-			const response = await window.fetch("/api/auth-check", {
-				method: "GET",
-				headers: { "X-API-Authorization": "Bearer " + accessToken, "Accept": "application/json" }
-			});
-			const result = await response.json().catch(() => ({}));
-			if (!response.ok || result.authenticated !== true || !result.profile) {
-				throw new Error(result.hiba || "A szerver nem fogadta el a bejelentkezést (HTTP " + response.status + ").");
-			}
-			currentProfile = result.profile;
 			selectedProfile = currentProfile;
 			bejelentkezve = true;
 			isOwner = selectedProfile === currentProfile;
 		} catch (error) {
-			console.error("Nem sikerült ellenőrizni a bejelentkezést:", error);
+			console.error("Nem sikerült ellenőrizni a munkamenetet:", error);
 			bejelentkezve = false;
 			isOwner = false;
 			currentProfile = null;
@@ -2837,6 +2870,28 @@
 		frissitFizu,
 		1000
 	);
+
+	// Aktív használat közben 5 percenként frissítjük a szerveroldali inaktivitási időt.
+	let lastSessionActivity = Date.now();
+	["pointerdown", "keydown", "touchstart", "scroll"].forEach(type => {
+		document.addEventListener(type, () => { lastSessionActivity = Date.now(); }, { passive: true });
+	});
+	setInterval(async () => {
+		if (!bejelentkezve || document.visibilityState !== "visible" || Date.now() - lastSessionActivity > 10 * 60 * 1000) return;
+		try {
+			const response = await window.fetch("/api/session-check", { credentials: "same-origin", headers: { "Accept": "application/json" } });
+			if (response.status === 401) {
+				bejelentkezve = false;
+				isOwner = false;
+				currentProfile = null;
+				selectedProfile = null;
+				currentAccount = null;
+				frissitAuthFelulet();
+			}
+		} catch (error) {
+			console.warn("A munkamenet aktivitásfrissítése nem sikerült:", error);
+		}
+	}, 5 * 60 * 1000);
 
 	// Napváltáskor automatikusan frissüljön a visszaszámláló.
 	setInterval(frissitFelmondasiVisszaszamlalo, 60000);
