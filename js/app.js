@@ -1608,7 +1608,7 @@
 			redirectUri: window.location.origin + "/",
 			postLogoutRedirectUri: window.location.origin + "/"
 		},
-		cache: { cacheLocation: "sessionStorage" }
+		cache: { cacheLocation: "localStorage" }
 	});
 
 	let isOwner = false; // Csak a belépett felhasználó saját profilja szerkeszthető.
