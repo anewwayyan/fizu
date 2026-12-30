@@ -58,6 +58,6 @@ test("multiple configured origins are matched exactly", () => {
 });
 
 test("missing or malformed allowlist fails closed", () => {
-    assert.equal(isAllowedRequestOrigin("https://www.beoesfizu.nl", undefined), false);
+    assert.equal(isAllowedRequestOrigin("https://www.beoesfizu.nl", null), false);
     assert.equal(isAllowedRequestOrigin("https://www.beoesfizu.nl", "not a url"), false);
 });
