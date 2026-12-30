@@ -1939,8 +1939,9 @@
 		kivalasztottDatum = datumKulcs(ev, honap, nap);
 
 		const datum = new Date(ev, honap, nap);
+		const jelenlegiTipus = muszakTipus(datum);
 		const jelenlegiEniMuszak = selectedProfile === "eni"
-			? eniMuszakReszek(muszakTipus(datum))
+			? eniMuszakReszek(jelenlegiTipus)
 			: null;
 		eniKivalasztottKezdes = jelenlegiEniMuszak
 			? jelenlegiEniMuszak.kezdes.slice(0, 2) + ":" + jelenlegiEniMuszak.kezdes.slice(2)
@@ -1954,6 +1955,15 @@
 		if (kezdesMezo) kezdesMezo.value = eniKivalasztottKezdes;
 		if (befejezesMezo) befejezesMezo.value = eniKivalasztottBefejezes;
 		eniValasztasFrissit();
+
+		const jelenlegiRekaMuszak = /^(nyitas|zaras)_(kalvin|moricz|blaha|budafok)$/.exec(jelenlegiTipus);
+		rekaKivalasztottMuszak = jelenlegiRekaMuszak ? jelenlegiRekaMuszak[1] : "";
+		rekaKivalasztottHelyszin = jelenlegiRekaMuszak ? jelenlegiRekaMuszak[2] : "";
+		const rekaMuszakMezo = document.getElementById("reka-muszak-select");
+		const rekaHelyszinMezo = document.getElementById("reka-helyszin-select");
+		if (rekaMuszakMezo) rekaMuszakMezo.value = rekaKivalasztottMuszak;
+		if (rekaHelyszinMezo) rekaHelyszinMezo.value = rekaKivalasztottHelyszin;
+		rekaValasztasFrissit();
 
 		document.getElementById("muszak-modal-cim").textContent =
 			"Műszak módosítása";
@@ -1990,6 +2000,37 @@
 	let eniKivalasztottKezdes = "";
 	let eniKivalasztottBefejezes = "";
 	let eniKivalasztottHelyszin = null;
+	let rekaKivalasztottMuszak = "";
+	let rekaKivalasztottHelyszin = "";
+
+	function rekaValasztasFrissit() {
+		const allapot = document.getElementById("reka-valasztas-allapot");
+		const muszakMezo = document.getElementById("reka-muszak-select");
+		const helyszinMezo = document.getElementById("reka-helyszin-select");
+		if (muszakMezo) rekaKivalasztottMuszak = muszakMezo.value;
+		if (helyszinMezo) rekaKivalasztottHelyszin = helyszinMezo.value;
+		if (!allapot) return;
+		const angol = window.beoGetLanguage && window.beoGetLanguage() === "en";
+		const muszakNevek = {
+			nyitas: angol ? "Opening · 08:00–16:00" : "Nyitás · 08:00–16:00",
+			zaras: angol ? "Closing · 11:00–19:00" : "Zárás · 11:00–19:00"
+		};
+		const helyszinNevek = {
+			kalvin: "Kálvin", moricz: "Móricz", blaha: "Blaha", budafok: "Budafok"
+		};
+		allapot.textContent = (rekaKivalasztottMuszak && rekaKivalasztottHelyszin)
+			? muszakNevek[rekaKivalasztottMuszak] + " · " + helyszinNevek[rekaKivalasztottHelyszin]
+			: (angol ? "Select a shift and location." : "Válassz műszakot és helyszínt.");
+	}
+
+	function rekaBeosztasMent() {
+		if (!rekaKivalasztottMuszak || !rekaKivalasztottHelyszin) {
+			const angol = window.beoGetLanguage && window.beoGetLanguage() === "en";
+			alert(angol ? "Select a shift and location." : "Válassz műszakot és helyszínt.");
+			return;
+		}
+		muszakBeallit(rekaKivalasztottMuszak + "_" + rekaKivalasztottHelyszin);
+	}
 
 	function eniValasztasFrissit() {
 		const allapot = document.getElementById("eni-valasztas-allapot");
