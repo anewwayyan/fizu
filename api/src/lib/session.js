@@ -76,22 +76,29 @@ async function authenticateSessionRequest(request) {
     const method = String(request.method || "GET").toUpperCase();
     if (method !== "GET" && method !== "HEAD") {
         const origin = request.headers.get("origin");
+        let originValue = null;
         let requestOrigin = null;
+
+        try {
+            if (origin) originValue = new URL(origin).origin;
+        } catch (_) {
+            // Keep invalid Origin headers blocked.
+        }
+
         try {
             requestOrigin = new URL(request.url).origin;
         } catch (_) {
             // Keep the request blocked if the platform supplies an invalid URL.
         }
 
-        // Temporary diagnostic: compare the browser Origin with the URL seen by the API.
-        console.warn("Beo + fizu origin check:", {
-            method,
-            origin,
-            requestOrigin
-        });
-
-        if (!origin || !requestOrigin || new URL(origin).origin !== requestOrigin) {
-            return { ok: false, status: 403, error: "Érvénytelen kérésforrás." };
+        if (!originValue || !requestOrigin || originValue !== requestOrigin) {
+            return {
+                ok: false,
+                status: 403,
+                error: "Érvénytelen kérésforrás. Diagnosztika: Origin=" +
+                    (originValue || "hiányzik/érvénytelen") +
+                    "; API=" + (requestOrigin || "ismeretlen") + "."
+            };
         }
     }
 
