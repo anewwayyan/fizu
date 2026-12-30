@@ -316,9 +316,18 @@
 			if (vege > kezdes) return [kezdes, vege];
 			return null;
 		}
+		const rekaHetvegiMuszak = selectedProfile === "reka"
+			? /^(szombat|vasarnap)_(kalvin|moricz|blaha|budafok)$/.exec(tipus)
+			: null;
+		if (rekaHetvegiMuszak) {
+			return [
+				new Date(ev, honap, napSzam, 10, 0, 0),
+				new Date(ev, honap, napSzam, 18, 0, 0)
+			];
+		}
 		const muszakAlapTipus = tipus.startsWith("nyitas_") ? "nyitas" : tipus.startsWith("zaras_") ? "zaras" : tipus;
 		const profilMuszakok = {
-			reka: { nyitas: ["08:00", "16:00"], zaras: ["11:00", "19:00"], szombat: ["10:00", "18:00"] }
+			reka: { nyitas: ["08:00", "16:00"], zaras: ["11:00", "19:00"], szombat: ["10:00", "18:00"], vasarnap: ["10:00", "18:00"] }
 		};
 		const idopont = profilMuszakok[selectedProfile]?.[muszakAlapTipus];
 		if (idopont) {
@@ -392,9 +401,15 @@
 			nyitas_moricz: "🌅 Nyitás", zaras_moricz: "🌇 Zárás",
 			nyitas_blaha: "🌅 Nyitás", zaras_blaha: "🌇 Zárás",
 			nyitas_budafok: "🌅 Nyitás", zaras_budafok: "🌇 Zárás",
-			szombat: "😖🎭🦺 Szombati műszak"
+			szombat: "😖🎭🦺 Szombati műszak", vasarnap: "🌤️ Vasárnapi műszak"
 		};
-		const megjelenitesiNev = selectedProfile === "eni" ? eniMuszakCim(tipus) : null;
+		const megjelenitesiNev = selectedProfile === "eni"
+			? eniMuszakCim(tipus)
+			: (selectedProfile === "reka" && /^szombat_/.test(tipus)
+				? "😖🎭🦺 Szombati műszak"
+				: (selectedProfile === "reka" && /^vasarnap_/.test(tipus)
+					? "🌤️ Vasárnapi műszak"
+					: null));
 		const kezdes = intervallum[0];
 		const vege = intervallum[1];
 		const teljes = vege - kezdes;
@@ -1213,8 +1228,10 @@
 				muszakNev = "🌅 Nyitás";
 			} else if (aktivTipus === "zaras") {
 				muszakNev = "🌇 Zárás";
-			} else if (aktivTipus === "szombat") {
+			} else if (aktivTipus === "szombat" || /^szombat_/.test(aktivTipus)) {
 				muszakNev = "😖🎭🦺 Szombati műszak";
+			} else if (/^vasarnap_/.test(aktivTipus)) {
+				muszakNev = "🌤️ Vasárnapi műszak";
 			} else if (aktivTipus === "nappal") {
 
 				muszakNev =
@@ -1265,8 +1282,10 @@
 				statusSzoveg = "🌅 Nyitás – az időpont még nincs megadva.";
 			} else if (maiTipus === "zaras") {
 				statusSzoveg = "🌇 Zárás";
-			} else if (maiTipus === "szombat") {
+			} else if (maiTipus === "szombat" || /^szombat_/.test(maiTipus)) {
 				statusSzoveg = "😖🎭🦺 Szombati műszak";
+			} else if (/^vasarnap_/.test(maiTipus)) {
+				statusSzoveg = "🌤️ Vasárnapi műszak";
 			} else if (maiTipus === "szabad") {
 
 				statusSzoveg = isOwner
@@ -1478,6 +1497,10 @@
 			} else if (tipus === "zaras") {
 				osztaly += "nap-ejszaka";
 				jel = "🌇";
+			} else if (/^(szombat|vasarnap)_(kalvin|moricz|blaha|budafok)$/.test(tipus)) {
+				const helyszin = tipus.split("_")[1];
+				osztaly += "nap-helyszin-" + helyszin;
+				jel = tipus.startsWith("szombat_") ? "Szombat" : "Vasárnap";
 			} else if (tipus === "szombat") {
 				osztaly += "nap-nappal";
 				jel = "😖🎭🦺";
@@ -1939,8 +1962,9 @@
 		kivalasztottDatum = datumKulcs(ev, honap, nap);
 
 		const datum = new Date(ev, honap, nap);
+		const jelenlegiTipus = muszakTipus(datum);
 		const jelenlegiEniMuszak = selectedProfile === "eni"
-			? eniMuszakReszek(muszakTipus(datum))
+			? eniMuszakReszek(jelenlegiTipus)
 			: null;
 		eniKivalasztottKezdes = jelenlegiEniMuszak
 			? jelenlegiEniMuszak.kezdes.slice(0, 2) + ":" + jelenlegiEniMuszak.kezdes.slice(2)
@@ -1954,6 +1978,15 @@
 		if (kezdesMezo) kezdesMezo.value = eniKivalasztottKezdes;
 		if (befejezesMezo) befejezesMezo.value = eniKivalasztottBefejezes;
 		eniValasztasFrissit();
+
+		const jelenlegiRekaMuszak = /^(nyitas|zaras|szombat|vasarnap)_(kalvin|moricz|blaha|budafok)$/.exec(jelenlegiTipus);
+		rekaKivalasztottMuszak = jelenlegiRekaMuszak ? jelenlegiRekaMuszak[1] : "";
+		rekaKivalasztottHelyszin = jelenlegiRekaMuszak ? jelenlegiRekaMuszak[2] : "";
+		const rekaMuszakMezo = document.getElementById("reka-muszak-select");
+		const rekaHelyszinMezo = document.getElementById("reka-helyszin-select");
+		if (rekaMuszakMezo) rekaMuszakMezo.value = jelenlegiTipus === "szabi" ? "szabi" : rekaKivalasztottMuszak;
+		if (rekaHelyszinMezo) rekaHelyszinMezo.value = rekaKivalasztottHelyszin;
+		rekaValasztasFrissit();
 
 		document.getElementById("muszak-modal-cim").textContent =
 			"Műszak módosítása";
@@ -1990,6 +2023,52 @@
 	let eniKivalasztottKezdes = "";
 	let eniKivalasztottBefejezes = "";
 	let eniKivalasztottHelyszin = null;
+	let rekaKivalasztottMuszak = "";
+	let rekaKivalasztottHelyszin = "";
+
+	function rekaValasztasFrissit() {
+		const allapot = document.getElementById("reka-valasztas-allapot");
+		const muszakMezo = document.getElementById("reka-muszak-select");
+		const helyszinMezo = document.getElementById("reka-helyszin-select");
+		if (muszakMezo) rekaKivalasztottMuszak = muszakMezo.value;
+		if (helyszinMezo) rekaKivalasztottHelyszin = helyszinMezo.value;
+		if (!allapot) return;
+		const angol = window.beoGetLanguage && window.beoGetLanguage() === "en";
+		const muszakNevek = {
+			nyitas: angol ? "Opening · 08:00–16:00" : "Nyitás · 08:00–16:00",
+			zaras: angol ? "Closing · 11:00–19:00" : "Zárás · 11:00–19:00",
+			szombat: angol ? "Saturday · 10:00–18:00" : "Szombat · 10:00–18:00",
+			vasarnap: angol ? "Sunday · 10:00–18:00" : "Vasárnap · 10:00–18:00",
+			szabi: angol ? "Leave" : "Szabadság"
+		};
+		const helyszinNevek = {
+			kalvin: "Kálvin", moricz: "Móricz", blaha: "Blaha", budafok: "Budafok"
+		};
+		if (rekaKivalasztottMuszak === "szabi") {
+			allapot.textContent = angol ? "Leave selected" : "Szabadság kiválasztva";
+		} else {
+			allapot.textContent = (rekaKivalasztottMuszak && rekaKivalasztottHelyszin)
+				? muszakNevek[rekaKivalasztottMuszak] + " · " + helyszinNevek[rekaKivalasztottHelyszin]
+				: (angol ? "Select a shift and location." : "Válassz műszakot és helyszínt.");
+		}
+	}
+
+	function rekaBeosztasMent() {
+		if (rekaKivalasztottMuszak === "szabi") {
+			muszakBeallit("szabi");
+			return;
+		}
+		if (!rekaKivalasztottMuszak || !rekaKivalasztottHelyszin) {
+			const angol = window.beoGetLanguage && window.beoGetLanguage() === "en";
+			alert(angol ? "Select a shift and location." : "Válassz műszakot és helyszínt.");
+			return;
+		}
+		if (rekaKivalasztottMuszak === "szombat" || rekaKivalasztottMuszak === "vasarnap") {
+			muszakBeallit(rekaKivalasztottMuszak + "_" + rekaKivalasztottHelyszin);
+			return;
+		}
+		muszakBeallit(rekaKivalasztottMuszak + "_" + rekaKivalasztottHelyszin);
+	}
 
 	function eniValasztasFrissit() {
 		const allapot = document.getElementById("eni-valasztas-allapot");
@@ -2115,7 +2194,7 @@
 				muszakModalBezar();
 				frissitFizu();
 				generalMuszakNaptar();
-			}, 1500);
+			}, selectedProfile === "reka" ? 3000 : 1500);
 
 		} catch (error) {
 
