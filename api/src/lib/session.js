@@ -72,32 +72,51 @@ async function createSession(profile) {
     return cookieHeader(token, ABSOLUTE_LIMIT_MS / 1000);
 }
 
+function isAllowedRequestOrigin(originHeader, allowedOriginsValue = process.env.ALLOWED_ORIGINS) {
+    if (typeof originHeader !== "string" || !originHeader || originHeader === "null") {
+        return false;
+    }
+
+    let requestOrigin;
+    try {
+        const parsedOrigin = new URL(originHeader);
+        // Origin headers contain an origin only, not a path, query, or fragment.
+        if (parsedOrigin.origin !== originHeader) return false;
+        requestOrigin = parsedOrigin.origin;
+    } catch (_) {
+        return false;
+    }
+
+    if (typeof allowedOriginsValue !== "string" || !allowedOriginsValue.trim()) {
+        return false;
+    }
+
+    return allowedOriginsValue.split(",").some(value => {
+        const configuredOrigin = value.trim();
+        if (!configuredOrigin) return false;
+
+        try {
+            const parsedAllowedOrigin = new URL(configuredOrigin);
+            return (parsedAllowedOrigin.protocol === "https:" || parsedAllowedOrigin.protocol === "http:") &&
+                parsedAllowedOrigin.origin === configuredOrigin &&
+                parsedAllowedOrigin.origin === requestOrigin;
+        } catch (_) {
+            return false;
+        }
+    });
+}
+
 async function authenticateSessionRequest(request) {
     const method = String(request.method || "GET").toUpperCase();
     if (method !== "GET" && method !== "HEAD") {
         const origin = request.headers.get("origin");
-        let originValue = null;
-        let requestOrigin = null;
 
-        try {
-            if (origin) originValue = new URL(origin).origin;
-        } catch (_) {
-            // Keep invalid Origin headers blocked.
-        }
-
-        try {
-            requestOrigin = new URL(request.url).origin;
-        } catch (_) {
-            // Keep the request blocked if the platform supplies an invalid URL.
-        }
-
-        if (!originValue || !requestOrigin || originValue !== requestOrigin) {
+        if (!isAllowedRequestOrigin(origin)) {
             return {
                 ok: false,
                 status: 403,
-                error: "Érvénytelen kérésforrás. Diagnosztika: Origin=" +
-                    (originValue || "hiányzik/érvénytelen") +
-                    "; API=" + (requestOrigin || "ismeretlen") + "."
+                error: "Érvénytelen kérésforrás. Origin=" +
+                    (origin || "hiányzik") + "."
             };
         }
     }
@@ -163,6 +182,7 @@ module.exports = {
     revokeSession,
     clearSessionCookie: () => cookieHeader("", 0),
     isSessionExpired,
+    isAllowedRequestOrigin,
     IDLE_LIMIT_MS,
     ABSOLUTE_LIMIT_MS
 };
