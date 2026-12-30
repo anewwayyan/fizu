@@ -312,8 +312,28 @@
 				<button class="muszak-opcio" data-profiles="tamas" onclick="muszakBeallit('ejszaka_tulora')">🌙⚡ P-Éjszakás túlóra (200%)</button>
 				<button class="muszak-opcio torles" data-profiles="tamas" onclick="muszakTorol()">↩ Alapbeosztás visszaállítása</button>
 				<button class="muszak-opcio torles" data-profiles="reka,eni" onclick="muszakTorol()">↩ Műszak törlése</button>
-				<button class="muszak-opcio" data-profiles="reka" onclick="muszakBeallit('nyitas')">🌅 Nyitás</button>
-				<button class="muszak-opcio" data-profiles="reka" onclick="muszakBeallit('zaras')">🌇 Zárás</button>
+				<div data-profiles="reka" class="reka-valasztasok">
+					<div class="eni-idopont-mezo">
+						<label for="reka-muszak-select">Műszak</label>
+						<select id="reka-muszak-select" class="muszak-opcio" onchange="rekaValasztasFrissit()">
+							<option value="">Válassz műszakot</option>
+							<option value="nyitas">🌅 Nyitás · 08:00–16:00</option>
+							<option value="zaras">🌇 Zárás · 11:00–19:00</option>
+						</select>
+					</div>
+					<div class="eni-idopont-mezo">
+						<label for="reka-helyszin-select">Helyszín</label>
+						<select id="reka-helyszin-select" class="muszak-opcio" onchange="rekaValasztasFrissit()">
+							<option value="">Válassz helyszínt</option>
+							<option value="kalvin">🟠 Kálvin</option>
+							<option value="moricz">🟣 Móricz</option>
+							<option value="blaha">🍷 Blaha</option>
+							<option value="budafok">🟡 Budafok</option>
+						</select>
+					</div>
+					<div class="eni-valasztas-allapot" id="reka-valasztas-allapot">Válassz műszakot és helyszínt.</div>
+					<button class="muszak-opcio" onclick="rekaBeosztasMent()">Beosztás mentése</button>
+				</div>
 				<div data-profiles="eni" class="eni-valasztasok eni-idopont-valasztasok">
 					<div class="eni-idopont-mezo">
 						<label for="eni-kezdes-select">Kezdés</label>
@@ -391,16 +411,7 @@
 				</div>
 				<div data-profiles="eni" class="eni-valasztas-allapot" id="eni-valasztas-allapot">Válassz műszakot és helyszínt.</div>
 				<button class="muszak-opcio" data-profiles="eni" onclick="eniBeosztasMent()">Beosztás mentése</button>
-				<div data-profiles="reka" style="margin-top:0.35em;font-size:0.82em;font-weight:700;color:var(--muted)">Helyszín · Nyitás</div>
-				<button class="muszak-opcio" data-profiles="reka" onclick="muszakBeallit('nyitas_kalvin')">🟠 Kálvin</button>
-				<button class="muszak-opcio" data-profiles="reka" onclick="muszakBeallit('nyitas_moricz')">🟣 Móricz</button>
-				<button class="muszak-opcio" data-profiles="reka" onclick="muszakBeallit('nyitas_blaha')">🍷 Blaha</button>
-				<button class="muszak-opcio" data-profiles="reka" onclick="muszakBeallit('nyitas_budafok')">🟡 Budafok</button>
-				<div data-profiles="reka" style="margin-top:0.35em;font-size:0.82em;font-weight:700;color:var(--muted)">Helyszín · Zárás</div>
-				<button class="muszak-opcio" data-profiles="reka" onclick="muszakBeallit('zaras_kalvin')">🟠 Kálvin</button>
-				<button class="muszak-opcio" data-profiles="reka" onclick="muszakBeallit('zaras_moricz')">🟣 Móricz</button>
-				<button class="muszak-opcio" data-profiles="reka" onclick="muszakBeallit('zaras_blaha')">🍷 Blaha</button>
-				<button class="muszak-opcio" data-profiles="reka" onclick="muszakBeallit('zaras_budafok')">🟡 Budafok</button>
+
 				<button class="muszak-opcio" data-profiles="reka,eni" onclick="muszakBeallit('szabad')">😴 Pihenő</button>
 				<button class="muszak-opcio" data-profiles="reka,eni" onclick="muszakBeallit('szabi')">🅂 Szabadság</button>
 				<button class="muszak-opcio" data-profiles="reka" onclick="muszakBeallit('szombat')">😖🎭🦺 Szombat (10:00–18:00)</button>
