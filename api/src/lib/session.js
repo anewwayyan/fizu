@@ -76,12 +76,29 @@ async function authenticateSessionRequest(request) {
     const method = String(request.method || "GET").toUpperCase();
     if (method !== "GET" && method !== "HEAD") {
         const origin = request.headers.get("origin");
+        let originValue = null;
+        let requestOrigin = null;
+
         try {
-            if (!origin || new URL(origin).origin !== new URL(request.url).origin) {
-                return { ok: false, status: 403, error: "Érvénytelen kérésforrás." };
-            }
+            if (origin) originValue = new URL(origin).origin;
         } catch (_) {
-            return { ok: false, status: 403, error: "Érvénytelen kérésforrás." };
+            // Keep invalid Origin headers blocked.
+        }
+
+        try {
+            requestOrigin = new URL(request.url).origin;
+        } catch (_) {
+            // Keep the request blocked if the platform supplies an invalid URL.
+        }
+
+        if (!originValue || !requestOrigin || originValue !== requestOrigin) {
+            return {
+                ok: false,
+                status: 403,
+                error: "Érvénytelen kérésforrás. Diagnosztika: Origin=" +
+                    (originValue || "hiányzik/érvénytelen") +
+                    "; API=" + (requestOrigin || "ismeretlen") + "."
+            };
         }
     }
 
