@@ -403,7 +403,13 @@
 			nyitas_budafok: "🌅 Nyitás", zaras_budafok: "🌇 Zárás",
 			szombat: "😖🎭🦺 Szombati műszak", vasarnap: "🌤️ Vasárnapi műszak"
 		};
-		const megjelenitesiNev = selectedProfile === "eni" ? eniMuszakCim(tipus) : null;
+		const megjelenitesiNev = selectedProfile === "eni"
+			? eniMuszakCim(tipus)
+			: (selectedProfile === "reka" && /^szombat_/.test(tipus)
+				? "😖🎭🦺 Szombati műszak"
+				: (selectedProfile === "reka" && /^vasarnap_/.test(tipus)
+					? "🌤️ Vasárnapi műszak"
+					: null));
 		const kezdes = intervallum[0];
 		const vege = intervallum[1];
 		const teljes = vege - kezdes;
