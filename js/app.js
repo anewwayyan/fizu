@@ -1973,7 +1973,7 @@
 		if (befejezesMezo) befejezesMezo.value = eniKivalasztottBefejezes;
 		eniValasztasFrissit();
 
-		const jelenlegiRekaMuszak = /^(nyitas|zaras)_(kalvin|moricz|blaha|budafok)$/.exec(jelenlegiTipus);
+		const jelenlegiRekaMuszak = /^(nyitas|zaras|szombat|vasarnap)_(kalvin|moricz|blaha|budafok)$/.exec(jelenlegiTipus);
 		rekaKivalasztottMuszak = jelenlegiRekaMuszak ? jelenlegiRekaMuszak[1] : "";
 		rekaKivalasztottHelyszin = jelenlegiRekaMuszak ? jelenlegiRekaMuszak[2] : "";
 		const rekaMuszakMezo = document.getElementById("reka-muszak-select");
