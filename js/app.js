@@ -2194,7 +2194,7 @@
 				muszakModalBezar();
 				frissitFizu();
 				generalMuszakNaptar();
-			}, selectedProfile === "reka" ? 3000 : 1500);
+			}, 1500);
 
 		} catch (error) {
 
